@@ -120,6 +120,14 @@ Dify — the quickest way is the [Oxylabs Web API plugin](https://marketplace.di
 
 Click **Add & Authorize**. The tools appear under the server, and you can use them in Agent apps (add them under **Tools**) and in Workflow and Chatflow apps (as Tool nodes, or inside an Agent node). The default timeouts (30 s to connect, 300 s to read) are long enough for pages that need rendering. A wrong or missing key doesn't stop Dify from listing the tools: each call returns a text output saying the key is missing or that authentication failed, while the tool still shows as succeeded, so check the tool's output when results are empty.
 
+IBM watsonx Orchestrate — first store the key in a connection, then import the server as a remote MCP server:
+
+1. **Connection:** in **Connections → Add connection**, give it an ID such as `oxylabs_web_api` and a display name such as `Oxylabs Web API`. Set up both the draft and the live environment the same way: **Authentication type** `Bearer Token`, **Server URL** left empty, **Credential type** `Team credentials` (one key shared by everyone in the instance) or `Member credentials` (each user enters their own), and your Web API key as the bearer token. Paste the key alone, without `Bearer `.
+2. **Server:** in **Active inventory → Tools → Add tool → MCP server → Add MCP server → Remote MCP server**, enter a name such as `oxylabs_web_api`, the URL `https://mcp.oxylabs.io/web-api-mcp`, transport **Streamable HTTP**, and the connection from step 1. Connect, and the tools are added to the instance as `oxylabs_web_api:search`, `oxylabs_web_api:scrape`, and so on.
+3. **Agent:** open an agent (or create one in **Active inventory → Agents → Create agent → Create from scratch**), and on its **Tools** tab choose **Add tool → Local instance** and select the Oxylabs tools.
+
+Ask the agent in its preview chat to search for something or read a page. In debug mode, **Show Reasoning** under an answer shows which tool ran, with its input and output. Orchestrate doesn't refresh imported tools by itself, so import the server again when its tool list changes.
+
 Clients that only support OAuth sign-in for remote servers, such as custom connectors in the claude.ai web interface, can't send custom headers and can't connect to the Remote MCP server — use the self-hosted server with those clients instead.
 
 ## Self-hosting
