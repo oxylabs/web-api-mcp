@@ -38,7 +38,7 @@ _SUMMARY_PATHS = (
     ("industry",),
     ("type",),
     ("founded_year",),
-    ("linkedin_employees_count",),
+    ("employees_count",),
     ("headquarters", "city"),
     ("headquarters", "country"),
     ("funding", "total_usd"),
