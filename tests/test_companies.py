@@ -19,7 +19,7 @@ def _profile(i: int, description: str = "word " * 200, history: int = 6) -> dict
         "industry": "Software",
         "type": "privately held",
         "founded_year": 2012,
-        "employees_count": 100 + i,
+        "linkedin_employees_count": 100 + i,
         "headquarters": {
             "address": "1 Main Street, Berlin, Germany",
             "city": "Berlin",
@@ -62,7 +62,7 @@ def test_fit_companies_keeps_every_company_as_key_facts_when_that_fits():
         "industry": "Software",
         "type": "privately held",
         "founded_year": 2012,
-        "employees_count": 100,
+        "linkedin_employees_count": 100,
         "headquarters": {"city": "Berlin", "country": "Germany"},
         "funding": {"total_usd": 1_000_000},
     }
