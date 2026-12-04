@@ -313,8 +313,8 @@ There is no `location` or filter field: put those in the `query`
 Returns `results[]` of company profiles, best match first, plus `metadata.request_id`. A
 `200` carries `state: "done"`. Every field of a profile may be missing or `null`:
 `name`, `website_url`, `linkedin_url`, `description`, `industry`, `type`, `founded_year`,
-`employees_count`, `headquarters` (`address`, `city`, `state`, `country`), `funding`
-(`total_usd`, `latest_round` with `type`, `date` and `amount_usd`, `investors[]`),
+`linkedin_employees_count`, `headquarters` (`address`, `city`, `state`, `country`),
+`funding` (`total_usd`, `latest_round` with `type`, `date` and `amount_usd`, `investors[]`),
 `revenue_annual_usd` and `web_traffic` (`visits_monthly`, `avg_visit_duration_seconds`,
 `global_rank`, `country_rank`, `history[]` of `month` and `value`).
 
