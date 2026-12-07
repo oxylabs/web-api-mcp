@@ -35,6 +35,33 @@ The tools and their behavior are the same on both options, and the sections on s
 All seven are annotated `readOnlyHint` — nothing here writes anything, so clients can run
 them without prompting.
 
+- [What is the Web API MCP server?](#what-is-the-web-api-mcp-server)
+- [Requirements](#requirements)
+- [Connect to the Remote MCP server](#connect-to-the-remote-mcp-server)
+- [Self-hosting](#self-hosting)
+- [Structured data](#structured-data)
+- [Large pages](#large-pages)
+- [Development](#development)
+- [Practical use cases](#practical-use-cases)
+- [Why choose Oxylabs?](#why-choose-oxylabs)
+- [FAQ](#faq)
+- [Learn More](#learn-more)
+- [Contact Us](#contact-us)
+
+## What is the Web API MCP server?
+
+The Model Context Protocol is an open standard for connecting AI assistants to external tools. This
+server speaks it on behalf of the [Oxylabs Web API](https://developers.oxylabs.io/products/web-api?utm_source=github&utm_medium=referral&utm_content=web-api-mcp&groupid=877), so any MCP-capable agent gets live web
+access — search the web, read pages as Markdown or JSON, and call dedicated scrapers — through one
+connection and one API key.
+
+You can use it two ways. **Remote**: point your client at the server Oxylabs hosts, with nothing to
+install or update. **Self-hosted**: run it yourself for full control of the environment, or for
+clients that cannot send a custom header to a remote server. The tools behave identically either way.
+
+Every tool is annotated `readOnlyHint`, so most clients will run them without stopping to ask for
+approval on each call.
+
 ## Requirements
 
 - **An Oxylabs Web API key** — in the [Oxylabs dashboard](https://dashboard.oxylabs.io/?utm_source=github&utm_medium=referral&utm_content=web-api-mcp&groupid=877), create a **Web API** instance, open it, and copy the API key shown at the top of the instance page.
@@ -332,6 +359,59 @@ pytest
 ```
 
 The tests are offline: error parsing, input validation, envelope trimming, endpoint-name handling, sync-first scraping with the queued fallback and polling, and the dedicated/AI parser selection. CI runs the same on Python 3.10, 3.12, 3.13 and 3.14, and once more against the lowest dependency versions `pyproject.toml` allows.
+
+## Practical use cases
+
+| Use case | How the server fits |
+| --- | --- |
+| Giving an agent live web search | `search` returns ranked organic results the agent can choose from |
+| Reading a page the agent found | `scrape` returns Markdown by default, including JS-heavy and bot-protected pages |
+| Pulling named fields off a page | `scrape` with `json_prompt` or `json_schema` returns typed JSON instead of text |
+| Target-specific structured data | `list_scrapers` and `run_scraper` expose the dedicated scrape endpoints |
+| Company research inside an agent | `search_companies` returns profiles with industry, size, headquarters, funding, revenue and web traffic |
+| Pages too long for one reply | `read_result` streams a stored result back in parts by request id |
+
+## Why choose Oxylabs?
+
+- **One connection, the whole API:** search, scrape, dedicated scrapers and structured extraction behind a single MCP server.
+- **Hosted or yours:** use the server Oxylabs runs, or run the identical one in your own environment.
+- **Access handled for you:** JavaScript rendering, proxy rotation and traffic challenges are the service's problem, not your code's.
+- **Read-only by design:** every tool is annotated `readOnlyHint`, so an agent cannot use it to write anything.
+- **Pay for results, not attempts:** you are charged for successfully delivered results — see [pricing](https://oxylabs.io/products/web-api/scrape/pricing?utm_source=github&utm_medium=referral&utm_content=web-api-mcp&groupid=877).
+- **Support around the clock:** 24/7 support, trusted by 15,000+ clients globally.
+
+To evaluate our products before purchasing, you may request a free trial by submitting an inquiry. Free trials are subject to approval and involve no upfront commitment.
+
+## FAQ
+
+### Remote or self-hosted — which should I pick?
+
+Remote, unless you have a reason not to. It is maintained by Oxylabs and needs no installation.
+Self-host when you want control of the environment, or when your client cannot attach a custom
+`Authorization` header to a remote server.
+
+### Which clients can connect to the remote server?
+
+Any MCP client that supports remote HTTP servers with custom headers — Claude Code, Codex and Cursor
+among them. Clients that only offer OAuth sign-in for remote servers cannot send the header; use the
+self-hosted option there.
+
+### What do I need to self-host it?
+
+Python 3.10 or newer and [`uv`](https://docs.astral.sh/uv/getting-started/installation/). The server
+is built on FastMCP, which installs with the package. Full steps are under
+[Self-hosting](#self-hosting).
+
+### Why does my API key return 401?
+
+Web API keys are product-specific. A key from another Oxylabs product will not authenticate here —
+create a Web API instance in the [dashboard](https://dashboard.oxylabs.io/?utm_source=github&utm_medium=referral&utm_content=web-api-mcp&groupid=877) and copy the key shown at the top of the
+instance page.
+
+### Do the tools change anything on the sites they read?
+
+No. All of them are read-only and annotated as such, which is why most clients run them without
+prompting.
 
 ## Learn More
 
