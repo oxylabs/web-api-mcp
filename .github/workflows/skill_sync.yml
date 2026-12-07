@@ -1,37 +1,70 @@
 name: Sync skill
 
-# The bundled skill is a copy of web-api-skills' SKILL.md (the canonical one). Daily, copy
-# it over the bundled one and, if that changes anything, open or update a PR with the change.
-# Nothing blocks other PRs; the sync PR handles the drift on its own.
-# Relies on the repo setting that lets GitHub Actions create pull requests (enabled).
+# The oxylabs-web-api skill lives here, in src/oxylabs_web_api_mcp/skills/oxylabs-web-api/,
+# next to the tools it describes. web-api-skills publishes a copy of it as a plugin for
+# Claude Code, Cursor, Codex and Antigravity. When main changes the skill, copy it there as a
+# PR (scripts/sync-skill.sh) and set the PR to merge itself once that repo's checks pass.
+#
+# A workflow's own token can't open a PR in another repo, so this signs in as a GitHub App
+# installed on web-api-skills with Contents and Pull requests write: the App's id in the
+# SKILL_SYNC_APP_ID variable, its private key in the SKILL_SYNC_APP_KEY secret. Until both
+# exist, the job is skipped. web-api-skills needs "Allow auto-merge" on and a rule that
+# requires its checks on main; without that rule, auto-merge merges at once.
 
 on:
-  schedule:
-    - cron: "0 6 * * *"
+  push:
+    branches: [ main ]
+    paths:
+      - src/oxylabs_web_api_mcp/skills/**
+      - scripts/sync-skill.sh
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+
+concurrency:
+  group: skill-sync
 
 jobs:
   sync:
+    if: vars.SKILL_SYNC_APP_ID != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Copy the skill from web-api-skills main
-        run: ./scripts/sync-skill.sh https://raw.githubusercontent.com/oxylabs/web-api-skills/main/skills/oxylabs-web-api/SKILL.md
+      - name: Get a token for web-api-skills
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.SKILL_SYNC_APP_ID }}
+          private-key: ${{ secrets.SKILL_SYNC_APP_KEY }}
+          owner: oxylabs
+          repositories: web-api-skills
+      - uses: actions/checkout@v4
+        with:
+          repository: oxylabs/web-api-skills
+          token: ${{ steps.app.outputs.token }}
+          path: web-api-skills
+      - name: Copy the skill
+        run: ./scripts/sync-skill.sh web-api-skills
       - name: Open or update the sync PR
+        id: pr
         uses: peter-evans/create-pull-request@v7
         with:
+          path: web-api-skills
+          token: ${{ steps.app.outputs.token }}
           branch: bot/sync-skill
           delete-branch: true
-          commit-message: Sync the bundled skill from web-api-skills
-          title: Sync the bundled skill from web-api-skills
+          commit-message: Sync the oxylabs-web-api skill from web-api-mcp
+          title: Sync the oxylabs-web-api skill from web-api-mcp
           body: |
-            The bundled skill differs from `skills/oxylabs-web-api/SKILL.md` on
-            [web-api-skills](https://github.com/oxylabs/web-api-skills) `main`, so this PR copies it over
-            (`scripts/sync-skill.sh`). Opened by the daily `Sync skill` workflow.
+            Copies `skills/oxylabs-web-api/` from
+            [web-api-mcp](https://github.com/oxylabs/web-api-mcp) `main` (${{ github.sha }}),
+            where the skill is edited. Opened by its `Sync skill` workflow, and merges itself
+            once the checks pass.
 
-            If this undoes an edit made to the bundled copy here, move that edit to web-api-skills instead —
-            that is the copy the plugin and other agents install.
+            To change the skill, open a PR in web-api-mcp instead of editing this one.
+      - name: Merge it once the checks pass
+        if: steps.pr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: gh pr merge "${{ steps.pr.outputs.pull-request-number }}" --repo oxylabs/web-api-skills --auto --squash

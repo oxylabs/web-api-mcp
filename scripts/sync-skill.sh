@@ -1,34 +1,29 @@
 #!/usr/bin/env bash
-# Refresh the bundled skill from its canonical home in the web-api-skills repo.
-# The MCP server serves this file as a resource and a prompt, so it must not drift.
+# Copy the skill to web-api-skills, which publishes it as a plugin for Claude Code, Cursor,
+# Codex and Antigravity. The canonical copy lives here, next to the tools it describes.
 #
-#   ./scripts/sync-skill.sh [SRC]           copy SRC over the bundled skill
-#   ./scripts/sync-skill.sh --check [SRC]   exit 1 if the bundled skill differs from SRC
+#   ./scripts/sync-skill.sh [DEST]           copy the skill folder over DEST's copy
+#   ./scripts/sync-skill.sh --check [DEST]   exit 1 if DEST's copy differs
 #
-# SRC is a path or an https URL. Default: the local web-api-skills checkout next to this repo.
-# Edit the skill in web-api-skills, never the bundled copy: the check fails CI otherwise.
+# DEST is a web-api-skills checkout. Default: the one next to this repo.
+# Edit the skill here, never in web-api-skills: the next sync overwrites that copy.
 set -euo pipefail
 check=0
 [ "${1:-}" = "--check" ] && { check=1; shift; }
-src="${1:-../web-api-skills/skills/oxylabs-web-api/SKILL.md}"
-dst="$(cd "$(dirname "$0")/.." && pwd)/src/oxylabs_web_api_mcp/skills/oxylabs-web-api.md"
-
-tmp="$(mktemp)"
-trap 'rm -f "$tmp"' EXIT
-case "$src" in
-  https://*) curl -fsSL "$src" -o "$tmp" ;;
-  *) [ -f "$src" ] || { echo "no skill at $src — pass the path to web-api-skills' SKILL.md"; exit 1; }
-     cp "$src" "$tmp" ;;
-esac
+root="$(cd "$(dirname "$0")/.." && pwd)"
+src="$root/src/oxylabs_web_api_mcp/skills/oxylabs-web-api/"
+repo="${1:-$root/../web-api-skills}"
+dst="$repo/skills/oxylabs-web-api/"
+[ -d "$repo/skills" ] || { echo "no skills/ in $repo — pass a web-api-skills checkout"; exit 1; }
 
 if [ "$check" = 1 ]; then
-  if diff -u "$dst" "$tmp"; then
-    echo "bundled skill matches $src"
+  if diff -ru --exclude=__pycache__ "$dst" "$src"; then
+    echo "web-api-skills' copy matches"
   else
-    echo "::error::bundled skill differs from $src. Make the change in web-api-skills, then run scripts/sync-skill.sh"
+    echo "::error::web-api-skills' copy differs. Run scripts/sync-skill.sh, or let the Sync skill workflow do it"
     exit 1
   fi
 else
-  cp "$tmp" "$dst"
-  echo "bundled skill updated from $src"
+  rsync -a --delete --exclude=__pycache__ "$src" "$dst"
+  echo "skill copied to $dst"
 fi

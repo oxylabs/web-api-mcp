@@ -214,6 +214,13 @@ def test_the_skill_ships_inside_the_package():
     assert "search" in text and "run_js" in text, text[:200]
 
 
+def test_the_skill_fits_what_agents_load():
+    # Some agents read only the start of a long skill (Antigravity the first 24,000 bytes of
+    # the body), so anything past that is silently lost. web-api-skills checks the same limit.
+    size = skill.SKILL_PATH.stat().st_size
+    assert size <= 23_000, f"SKILL.md is {size} bytes; move detail into a file next to it"
+
+
 # Collecting queued requests.
 
 
