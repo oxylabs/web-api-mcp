@@ -280,7 +280,7 @@ Connecting the server is the whole install. The agent skill is bundled in the pa
 | `oxylabs://skill/web-api` | The skill itself, as Markdown |
 | prompt `web_research` | Takes a `question`, hands the agent the task plus the skill |
 
-`scripts/sync-skill.sh` refreshes the bundled copy from the skills repo — the canonical copy lives there, and the two must not drift. Edit the skill in web-api-skills, never here: a daily workflow copies web-api-skills `main` over the bundled copy and opens a PR when that changes anything.
+The skill is edited here, in `src/oxylabs_web_api_mcp/skills/oxylabs-web-api/` (`SKILL.md` and its helper script), next to the tools it describes, so a change to a tool and to the skill go in one PR. web-api-skills publishes a copy of that folder as a plugin: when `main` changes it, the `Sync skill` workflow opens a PR there (`scripts/sync-skill.sh`) that merges itself once its checks pass. Never edit the copy in web-api-skills; the next sync overwrites it.
 
 ## Fitting the client's context
 
@@ -354,8 +354,8 @@ Full API documentation: **[Oxylabs Web API docs](https://dashboard.oxylabs.io/?u
 pip install -e '.[dev]'
 ruff check . && ruff format --check .
 pytest
-./scripts/sync-skill.sh        # refresh the bundled skill from web-api-skills
-./scripts/sync-skill.sh --check # fail if the bundled skill has drifted
+./scripts/sync-skill.sh         # copy the skill to ../web-api-skills
+./scripts/sync-skill.sh --check # fail if web-api-skills' copy differs
 ```
 
 The tests are offline: error parsing, input validation, envelope trimming, endpoint-name handling, sync-first scraping with the queued fallback and polling, and the dedicated/AI parser selection. CI runs the same on Python 3.10, 3.12, 3.13 and 3.14, and once more against the lowest dependency versions `pyproject.toml` allows.

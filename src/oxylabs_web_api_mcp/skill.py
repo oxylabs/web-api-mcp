@@ -8,8 +8,9 @@ from .app import mcp
 
 # The agent skill ships inside this package, so connecting the server is the whole
 # install: a client that never adds the web-api-skills repo still gets the judgment for
-# using these tools well. `scripts/sync-skill.sh` refreshes it from its canonical home.
-SKILL_PATH = Path(__file__).parent / "skills" / "oxylabs-web-api.md"
+# using these tools well. This is the canonical copy; `scripts/sync-skill.sh` copies the
+# folder to web-api-skills.
+SKILL_PATH = Path(__file__).parent / "skills" / "oxylabs-web-api" / "SKILL.md"
 _skill_cache: str | None = None
 
 
