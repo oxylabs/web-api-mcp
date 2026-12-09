@@ -26,7 +26,7 @@ The tools and their behavior are the same on both options, and the sections on s
 |---|---|
 | `search` | Search the live web, returns ranked organic results (title, outline snippets, URL) |
 | `search_companies` | Search companies by name or free-text description, returns company profiles best match first (industry, size, headquarters, funding, revenue, web traffic) |
-| `scrape` | Read a URL, or a list of URLs, as **Markdown** by default, including JS-heavy and bot-protected pages. Ask for a screenshot, or pass `json_prompt` / `json_schema` to pull named fields off the page as JSON |
+| `scrape` | Read a URL, or a list of URLs, as **Markdown** by default, including JS-heavy and complex pages. Ask for a screenshot, or pass `json_prompt` / `json_schema` to pull named fields off the page as JSON |
 | `list_scrapers` | List the scrape endpoints the API implements, grouped by parser support, or describe one's parameters |
 | `run_scraper` | Run a dedicated scrape endpoint with its own parameters, as content or as structured JSON; a list of `url`s or `query`s runs them all |
 | `check_requests` | Collect requests the API is running in the background, waiting for them to finish |
@@ -365,7 +365,7 @@ The tests are offline: error parsing, input validation, envelope trimming, endpo
 | Use case | How the server fits |
 | --- | --- |
 | Giving an agent live web search | `search` returns ranked organic results the agent can choose from |
-| Reading a page the agent found | `scrape` returns Markdown by default, including JS-heavy and bot-protected pages |
+| Reading a page the agent found | `scrape` returns Markdown by default, including JS-heavy and complex pages |
 | Pulling named fields off a page | `scrape` with `json_prompt` or `json_schema` returns typed JSON instead of text |
 | Target-specific structured data | `list_scrapers` and `run_scraper` expose the dedicated scrape endpoints |
 | Company research inside an agent | `search_companies` returns profiles with industry, size, headquarters, funding, revenue and web traffic |
@@ -375,7 +375,7 @@ The tests are offline: error parsing, input validation, envelope trimming, endpo
 
 - **One connection, the whole API:** search, scrape, dedicated scrapers and structured extraction behind a single MCP server.
 - **Hosted or yours:** use the server Oxylabs runs, or run the identical one in your own environment.
-- **Access handled for you:** JavaScript rendering, proxy rotation and traffic challenges are the service's problem, not your code's.
+- **Improves web access reliability:** CAPTCHA handling, JavaScript rendering and browser parameter configuration included, with proxy rotation handled by the service, not your code.
 - **Read-only by design:** every tool is annotated `readOnlyHint`, so an agent cannot use it to write anything.
 - **Pay for results, not attempts:** you are charged for successfully delivered results — see [pricing](https://oxylabs.io/products/web-api/scrape/pricing?utm_source=github&utm_medium=referral&utm_content=web-api-mcp&groupid=877).
 - **Support around the clock:** 24/7 support, trusted by 15,000+ clients globally.
