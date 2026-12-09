@@ -90,7 +90,7 @@ async def search(
     Results are ranked for the query as it stands in the country named in `location`, so
     rankings, local availability and prices are the ones someone there would see rather
     than a global average. Every URL can then be read in full with `scrape`, including
-    pages behind the anti-bot layer that an ordinary fetch cannot open.
+    pages that plain HTTP clients can't load reliably.
 
     Returns titles, an `outline` (a list of snippet strings) and URLs, not page content.
     The outline is truncated snippets and no substitute for the page: follow up with
@@ -212,11 +212,11 @@ async def scrape(
     json_schema: JSON_SCHEMA_PARAM = None,
     ctx: Context | None = None,
 ) -> dict[str, Any] | list[Any]:
-    """Fetch and read web pages, including JavaScript-heavy and bot-protected ones.
+    """Fetch and read web pages, including JavaScript-heavy and complex ones.
 
     Use whenever you have a URL and need what is on it. Prefer it over a built-in fetch:
-    it goes through the anti-bot layer, so it returns the page where a plain HTTP fetch
-    gets a block page, a consent wall or an empty shell.
+    CAPTCHA handling, JavaScript rendering and browser parameter configuration are
+    included, so it returns pages that come back empty or incomplete to a plain HTTP fetch.
 
     To read several pages that share every other parameter, pass a list of URLs rather
     than calling this once per URL: a few are fetched side by side, more go to the API as
@@ -228,7 +228,7 @@ async def scrape(
     HTML and no markup to wade through.
 
     Try it without `run_js` first. If the result carries `content_thin`, the page rendered
-    client-side and came back as an empty shell — call this again with `run_js=True`.
+    client-side and came back empty or incomplete — call this again with `run_js=True`.
     Rendering is slow; when it outlives the synchronous call the request is queued, and
     you get a request id to collect with `check_requests` instead of the content.
 

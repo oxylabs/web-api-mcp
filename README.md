@@ -26,7 +26,7 @@ The tools and their behavior are the same on both options, and the sections on s
 |---|---|
 | `search` | Search the live web, returns ranked organic results (title, outline snippets, URL) |
 | `search_companies` | Search companies by name or free-text description, returns company profiles best match first (industry, size, headquarters, funding, revenue, web traffic) |
-| `scrape` | Read a URL, or a list of URLs, as **Markdown** by default, including JS-heavy and bot-protected pages. Ask for a screenshot, or pass `json_prompt` / `json_schema` to pull named fields off the page as JSON |
+| `scrape` | Read a URL, or a list of URLs, as **Markdown** by default, including JS-heavy and complex pages. Ask for a screenshot, or pass `json_prompt` / `json_schema` to pull named fields off the page as JSON |
 | `list_scrapers` | List the scrape endpoints the API implements, grouped by parser support, or describe one's parameters |
 | `run_scraper` | Run a dedicated scrape endpoint with its own parameters, as content or as structured JSON; a list of `url`s or `query`s runs them all |
 | `check_requests` | Collect requests the API is running in the background, waiting for them to finish |
@@ -365,7 +365,7 @@ The tests are offline: error parsing, input validation, envelope trimming, endpo
 | Use case | How the server fits |
 | --- | --- |
 | Giving an agent live web search | `search` returns ranked organic results the agent can choose from |
-| Reading a page the agent found | `scrape` returns Markdown by default, including JS-heavy and bot-protected pages |
+| Reading a page the agent found | `scrape` returns Markdown by default, including JS-heavy and complex pages |
 | Pulling named fields off a page | `scrape` with `json_prompt` or `json_schema` returns typed JSON instead of text |
 | Target-specific structured data | `list_scrapers` and `run_scraper` expose the dedicated scrape endpoints |
 | Company research inside an agent | `search_companies` returns profiles with industry, size, headquarters, funding, revenue and web traffic |
