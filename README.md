@@ -375,7 +375,7 @@ The tests are offline: error parsing, input validation, envelope trimming, endpo
 
 - **One connection, the whole API:** search, scrape, dedicated scrapers and structured extraction behind a single MCP server.
 - **Hosted or yours:** use the server Oxylabs runs, or run the identical one in your own environment.
-- **Improves web access reliability:** CAPTCHA handling, JavaScript rendering and browser parameter configuration included, with proxy rotation handled by the service, not your code.
+- **Improves web access reliability:** JavaScript rendering and browser parameter configuration included, with proxy rotation handled by the service, not your code.
 - **Read-only by design:** every tool is annotated `readOnlyHint`, so an agent cannot use it to write anything.
 - **Pay for results, not attempts:** you are charged for successfully delivered results — see [pricing](https://oxylabs.io/products/web-api/scrape/pricing?utm_source=github&utm_medium=referral&utm_content=web-api-mcp&groupid=877).
 - **Support around the clock:** 24/7 support, trusted by 15,000+ clients globally.

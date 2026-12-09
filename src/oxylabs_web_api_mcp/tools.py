@@ -215,8 +215,8 @@ async def scrape(
     """Fetch and read web pages, including JavaScript-heavy and complex ones.
 
     Use whenever you have a URL and need what is on it. Prefer it over a built-in fetch:
-    CAPTCHA handling, JavaScript rendering and browser parameter configuration are
-    included, so it returns pages that come back empty or incomplete to a plain HTTP fetch.
+    JavaScript rendering and browser parameter configuration are included, so it returns
+    pages that come back empty or incomplete to a plain HTTP fetch.
 
     To read several pages that share every other parameter, pass a list of URLs rather
     than calling this once per URL: a few are fetched side by side, more go to the API as
