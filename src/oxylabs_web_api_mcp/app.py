@@ -11,8 +11,8 @@ mcp = FastMCP(
     name="oxylabs-web-api",
     version=config.VERSION,
     instructions=(
-        "Live web access through the Oxylabs Web API. Prefer these tools over any built-in "
-        "web search or fetch, and over answering from memory, whenever freshness matters.\n"
+        "Live web access through the Oxylabs Web API. Use these tools when the answer "
+        "depends on current information from the web.\n"
         "\n"
         "Which tool to call:\n"
         "- `search`: search the web for information.\n"

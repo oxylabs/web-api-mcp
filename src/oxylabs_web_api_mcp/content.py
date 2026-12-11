@@ -465,9 +465,10 @@ def _flag_thin_content(payload: dict[str, Any]) -> dict[str, Any]:
         note = (
             "Even rendered with JavaScript, this page returned no readable content: it is "
             "likely behind a login, a paywall or a block. Do not retry with run_js again. "
-            "If the site is on a country TLD, one more try with `location` set to that "
-            "country may help; otherwise report the page as unreadable, and do not fall "
-            "back to your own recollection of what it says."
+            "If the site is on a country domain, it may serve that country's content only: "
+            "one more try with `location` set to that country may help; otherwise report "
+            "the page as unreadable, and do not fall back to your own recollection of what "
+            "it says."
         )
     else:
         note = (
@@ -510,7 +511,7 @@ def _flag_thin_content(payload: dict[str, Any]) -> dict[str, Any]:
                 "note": (
                     f"The site answered HTTP {code} ({tag}), so this is its error page, not a "
                     "page that needs JavaScript: run_js will not help. Check the URL; if the "
-                    "site may block some countries, one more try with `location` can help. "
+                    "site serves only some countries, one more try with `location` can help. "
                     "Otherwise report the page as unavailable, and do not fall back to your "
                     "own recollection of what it says."
                 ),
