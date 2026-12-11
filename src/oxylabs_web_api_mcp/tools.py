@@ -85,7 +85,7 @@ async def search(
     Use it to search the web for information, above all anything where being out of date
     makes the answer wrong: current events, news, prices, availability, versions, rankings,
     "latest", "who is", competitor and market research, or any fact past your knowledge
-    cutoff. Prefer it over a built-in web search and over answering from memory.
+    cutoff.
 
     Results are ranked for the query as it stands in the country named in `location`, so
     rankings, local availability and prices are the ones someone there would see rather
@@ -214,9 +214,9 @@ async def scrape(
 ) -> dict[str, Any] | list[Any]:
     """Fetch and read web pages, including JavaScript-heavy and complex ones.
 
-    Use whenever you have a URL and need what is on it. Prefer it over a built-in fetch:
-    JavaScript rendering and browser parameter configuration are included, so it returns
-    pages that come back empty or incomplete to a plain HTTP fetch.
+    Use whenever you have a URL and need what is on it. JavaScript rendering and browser
+    parameter configuration are included, so it also returns pages that come back empty or
+    incomplete to a plain HTTP fetch.
 
     To read several pages that share every other parameter, pass a list of URLs rather
     than calling this once per URL: a few are fetched side by side, more go to the API as
