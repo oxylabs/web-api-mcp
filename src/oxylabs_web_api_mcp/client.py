@@ -22,6 +22,7 @@ from fastmcp import Context
 from fastmcp.server.dependencies import get_http_headers
 
 from . import config
+from .credentials import MalformedAuthorization, bearer_credential
 from .errors import ApiAuthError, ApiError, ApiFaulted, ApiNotFound, ApiTimeout
 
 logger = logging.getLogger("oxylabs_web_api_mcp")
@@ -51,10 +52,13 @@ def _api_key() -> str:
     Header auth is what lets a single HTTP deployment serve several callers on their own
     keys; stdio carries no headers, so it reads the environment.
     """
-    header = _http_headers().get("authorization", "")
-    scheme, _, value = header.partition(" ")
-    if scheme.lower() == "bearer" and value.strip():
-        return value.strip()
+    header = _http_headers().get("authorization")
+    try:
+        key = bearer_credential([] if header is None else [header])
+    except MalformedAuthorization:
+        raise ApiError("The Authorization header is not `Bearer <key>`.") from None
+    if key:
+        return key
 
     key = os.environ.get("OXYLABS_WEB_API_KEY", "").strip()
     if not key:
