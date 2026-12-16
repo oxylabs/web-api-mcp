@@ -9,6 +9,7 @@ import logging
 import math
 import os
 import random
+import re
 import time
 from collections.abc import Awaitable
 from contextvars import ContextVar
@@ -28,6 +29,10 @@ from .errors import ApiAuthError, ApiError, ApiFaulted, ApiNotFound, ApiTimeout
 logger = logging.getLogger("oxylabs_web_api_mcp")
 
 _T = TypeVar("_T")
+
+REDACTED = "[redacted]"
+# Unsendable keys are refused before httpx can quote them, escaped, in its errors.
+_SENDABLE_KEY = re.compile(r"[\x21-\x7e]+")
 
 # When each scrape inside the rate limit's window started, per API key (hashed).
 _CALL_TIMES: dict[str, list[float]] = {}
@@ -52,18 +57,30 @@ def _api_key() -> str:
     Header auth is what lets a single HTTP deployment serve several callers on their own
     keys; stdio carries no headers, so it reads the environment.
     """
-    header = _http_headers().get("authorization")
     try:
-        key = bearer_credential([] if header is None else [header])
+        key = _active_key()
     except MalformedAuthorization:
         raise ApiError("The Authorization header is not `Bearer <key>`.") from None
-    if key:
-        return key
-
-    key = os.environ.get("OXYLABS_WEB_API_KEY", "").strip()
     if not key:
         raise ApiError("Oxylabs Web API key is missing.")
+    if not _SENDABLE_KEY.fullmatch(key):
+        raise ApiError("The API key has a character that cannot be sent in an HTTP header.")
     return key
+
+
+def _active_key() -> str | None:
+    header = _http_headers().get("authorization")
+    key = bearer_credential([] if header is None else [header])
+    return key or os.environ.get("OXYLABS_WEB_API_KEY", "").strip() or None
+
+
+def _redacted(text: str) -> str:
+    """`text` without the active API key."""
+    try:
+        key = _active_key()
+    except MalformedAuthorization:
+        return text
+    return text.replace(key, REDACTED) if key else text
 
 
 def _key_id(key: str | None = None) -> str:
@@ -101,11 +118,14 @@ def _sdk_header(ctx: Context | None) -> str:
 
 
 def _detail(resp: httpx.Response) -> str:
-    """Pull the useful part out of an error body; fall back to raw text."""
+    """Pull the useful part out of an error body; fall back to raw text.
+
+    Redacted before the cut, which could leave part of the key.
+    """
     try:
         body = resp.json()
     except ValueError:
-        return resp.text[:500]
+        return _redacted(resp.text)[:500]
     if isinstance(body, dict):
         # Validation problems name each bad field in `errors`; gateway errors carry `message`.
         errors = body.get("errors")
@@ -115,8 +135,8 @@ def _detail(resp: httpx.Response) -> str:
                 for e in errors
                 if isinstance(e, dict)
             )
-        return str(body.get("detail") or body.get("message") or body)[:500]
-    return str(body)[:500]
+        return _redacted(str(body.get("detail") or body.get("message") or body))[:500]
+    return _redacted(str(body))[:500]
 
 
 def _retry_after(resp: httpx.Response) -> float | None:
@@ -166,7 +186,7 @@ def _check(resp: httpx.Response, path: str) -> dict[str, Any]:
         raise ApiError(f"{path} returned {resp.status_code}: {_detail(resp)}")
     if body is None:
         # OPTIONS on an endpoint is not guaranteed to answer with JSON.
-        return {"raw": resp.text[:20000]}
+        return {"raw": _redacted(resp.text)[:20000]}
     return body
 
 
@@ -344,10 +364,13 @@ async def _request(
                 raise ApiTimeout(f"{path} sent no answer in {config.HTTP_TIMEOUT}s.") from exc
             raise ApiError(f"Request to {path} timed out.{'' if unsent else maybe_taken}") from exc
         except httpx.HTTPError as exc:
+            # Named by type and not chained: its message can quote a header that echoes the
+            # key, escaped past redaction.
+            failure = type(exc).__name__
             if not idempotent and not isinstance(exc, httpx.ConnectError):
-                raise ApiError(f"Request to {path} failed: {exc}.{maybe_taken}") from exc
+                raise ApiError(f"Request to {path} failed ({failure}).{maybe_taken}") from None
             last_error = ApiError(
-                f"Could not reach the Oxylabs Web API at {config.BASE_URL}{path}: {exc}"
+                f"Could not reach the Oxylabs Web API at {config.BASE_URL}{path} ({failure})."
             )
             delay = _backoff(attempt + 1)
             continue
@@ -386,7 +409,7 @@ def _note(message: str) -> None:
     Not sent to the client: MCP has deprecated server log notifications (SEP-2577), and a
     long call keeps the client informed with progress notifications instead.
     """
-    logger.info(message)
+    logger.info(_redacted(message))
 
 
 def _start_progress() -> None:

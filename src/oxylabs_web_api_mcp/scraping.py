@@ -232,7 +232,7 @@ def _parse_failed(tag: str) -> bool:
 def _label(response: Any, parser: str, note: str) -> Any:
     if isinstance(response, dict):
         response["parser"] = parser
-        response["parser_note"] = note
+        response["parser_note"] = client._redacted(note)
     return response
 
 
