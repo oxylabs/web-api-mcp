@@ -11,7 +11,8 @@ Run:
     OXYLABS_WEB_API_KEY=... oxylabs-web-api-mcp --transport http --port 8080
 
 Over HTTP the key can also arrive per request as `Authorization: Bearer <key>`, so one
-deployment can serve several callers on their own keys.
+deployment can serve several callers on their own keys. An MCP session belongs to the key
+that opened it (`sessions.py`).
 """
 
 from __future__ import annotations
@@ -19,8 +20,11 @@ from __future__ import annotations
 import argparse
 import os
 
+from starlette.middleware import Middleware
+
 from oxylabs_web_api_mcp import (  # noqa: F401 — skill and tools register on `mcp` at import
     config,
+    sessions,
     skill,
     tools,
 )
@@ -54,7 +58,8 @@ def main() -> None:
         mcp.run("stdio", show_banner=False)
     else:
         # FastMCP leaves DNS-rebinding protection off by default; a server reachable over
-        # the network turns it on and declares the hostnames it answers for.
+        # the network turns it on and declares the hostnames it answers for. Sessions stay
+        # on: a cancel notification reaches a running call through its session.
         mcp.run(
             "http",
             host=args.host,
@@ -62,6 +67,7 @@ def main() -> None:
             host_origin_protection=True,
             allowed_hosts=_allowlist("MCP_ALLOWED_HOSTS", "localhost:*,127.0.0.1:*"),
             allowed_origins=_allowlist("MCP_ALLOWED_ORIGINS"),
+            middleware=[Middleware(sessions.Callers)],
         )
 
 

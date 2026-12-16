@@ -249,6 +249,15 @@ Passing `-e OXYLABS_WEB_API_KEY` with no value makes Docker take the variable fr
 > with a `Host` header it doesn't recognise (`421 Misdirected Request`). List the
 > hostname clients actually connect to. `host:*` matches any port on that host.
 
+#### Sessions
+
+A client on a protocol version before `2026-07-28` opens a session with `initialize`. The session belongs to the caller that opened it: to anyone else it is an unknown session (`404`), whether they call a tool in it, listen on it, cancel in it or end it.
+
+- **The caller is the API key.** Send the same key on every request of a session; to change keys, open a new one. Requests with no key (no `Authorization` header, or one of another scheme, such as a proxy's `Basic`) are served on `OXYLABS_WEB_API_KEY` and share their sessions with each other.
+- **The key is not checked here**, only compared, by a digest keyed with a per-process secret. Whether it is valid is the Web API's to say.
+- **A repeated `Authorization` header, or a `Bearer` one that is not `Bearer <key>`, is refused** with a `400`, never served on `OXYLABS_WEB_API_KEY` instead.
+- **Sessions live in the process that opened them.** Behind a load balancer, route on `Mcp-Session-Id`. If you cannot, FastMCP's `FASTMCP_STATELESS_HTTP=true` turns sessions off; clients before `2026-07-28` then cannot cancel a running call.
+
 ### Configuration
 
 These variables apply to a server you run yourself. The Remote MCP server's settings are managed by Oxylabs.
@@ -343,6 +352,8 @@ Full API documentation: **[Oxylabs Web API docs](https://dashboard.oxylabs.io/?u
 
 - **Keep keys out of config files.** Use environment variables or a `.env` file outside version control, and don't commit client configs that contain a key.
 - **Callers can bring their own key over HTTP.** Send `Authorization: Bearer <key>` with each request and the server uses it for that call, so one deployment serves several callers on their own quota. `OXYLABS_WEB_API_KEY` in the server environment is the fallback when no header arrives.
+- **A session is its caller's alone.** Over HTTP a session can be used only with the key that opened it; sessions opened with no key are shared. See [Sessions](#sessions).
+- **Treat the server's logs as sensitive.** A refused session request is logged with the session id, which is enough to use a session opened with no key.
 - **Cap the spend.** `OXYLABS_RATE_LIMIT=100/1h` refuses scrapes past a sliding window, so a runaway agent loop cannot drain the key. Each API key has a window of its own, and each URL or query of a list counts. Off by default. Separately, one call takes at most 50 URLs or queries.
 - **If you rely on that fallback, treat the endpoint as privileged.** The server does no authentication of its own — anyone who can reach it spends the key it holds. Put it behind your VPN, an ingress with auth, or a service mesh. Don't expose it to the public internet.
 - `scrape` fetches whatever URL it is given. If you expose this server to untrusted prompts, restrict egress at the network layer rather than trusting the caller.

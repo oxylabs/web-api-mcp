@@ -8,6 +8,7 @@ import random
 from platform import python_version
 
 import httpx
+import pytest
 from helpers import _headers, _stub_client
 from mcp.types import InitializeRequestParams
 
@@ -358,10 +359,25 @@ def test_a_401_carries_the_apis_reason():
 def test_bearer_header_beats_the_environment():
     with _headers({"authorization": "Bearer from-header"}):
         assert client._api_key() == "from-header"
-    # No usable header falls back to the environment.
-    with _headers({"authorization": "Basic nope"}):
-        assert client._api_key() == "test-key"
+    with _headers({"authorization": "bEaReR   from-header "}):
+        assert client._api_key() == "from-header"
+    # No header falls back to the environment.
     assert client._api_key() == "test-key"
+
+
+@pytest.mark.parametrize("header", ["Basic nope", "Negotiate", "a-key", ""])
+def test_a_header_of_another_scheme_is_no_key_and_falls_back_to_the_environment(header):
+    """Such as a proxy's own."""
+    with _headers({"authorization": header}):
+        assert client._api_key() == "test-key"
+
+
+@pytest.mark.parametrize("header", ["Bearer", "Bearer ", "Bearer a key", "Bearer\tkey"])
+def test_a_bearer_header_that_is_not_one_key_never_falls_back_to_the_environment(header):
+    """Its caller meant to bring a key."""
+    with _headers({"authorization": header}), pytest.raises(ApiError) as refused:
+        client._api_key()
+    assert str(refused.value) == "The Authorization header is not `Bearer <key>`."
 
 
 def test_missing_key_everywhere_is_an_actionable_error():

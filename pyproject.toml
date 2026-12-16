@@ -1,6 +1,6 @@
 [project]
 name = "oxylabs-web-api-mcp"
-version = "0.3.8"
+version = "0.3.9"
 description = "Self-hostable MCP server for the Oxylabs Web API (/v1/search, /v1/search/companies, /v1/scrape)"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -14,8 +14,9 @@ dependencies = [
     "fastmcp>=3.4.3,<5",
     # app.py imports mcp.types.ToolAnnotations, the type FastMCP's decorators take.
     # FastMCP 3.4 runs on mcp 1.x and 4.x on mcp 2.x; client.py reads the client's name
-    # under either field spelling.
-    "mcp>=1.24,<3",
+    # under either field spelling. The library holds an HTTP session to the caller that
+    # opened it from 1.27.2, and ends idle sessions and caps open ones from 1.30 and 2.2.
+    "mcp>=1.30,<3,!=2.0.*,!=2.1.*",
 ]
 
 [project.scripts]
