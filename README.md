@@ -137,6 +137,24 @@ Cursor (manual, `~/.cursor/mcp.json`) and other clients supporting custom header
 }
 ```
 
+Grok Build — keep the single quotes, so the config file stores `${OXYLABS_WEB_API_KEY}` and Grok reads the key from its environment when it starts:
+
+```bash
+grok mcp add oxylabs-web-api --transport http \
+  https://mcp.oxylabs.io/web-api-mcp \
+  --header 'Authorization: Bearer ${OXYLABS_WEB_API_KEY}'
+```
+
+Or add the server to `~/.grok/config.toml` yourself:
+
+```toml
+[mcp_servers.oxylabs-web-api]
+url = "https://mcp.oxylabs.io/web-api-mcp"
+bearer_token_env_var = "OXYLABS_WEB_API_KEY"
+```
+
+Check it with `grok mcp list-tools oxylabs-web-api`, or with `/mcps` in a session. The tools are listed even when the key is wrong or missing, because the key is only checked when a tool runs. Grok also loads the servers you've added to Claude Code and Cursor, but it doesn't expand Cursor's `${env:OXYLABS_WEB_API_KEY}`, so a server it imports from `~/.cursor/mcp.json` sends no valid key. Adding the server to Grok under the same name, as above, replaces the imported one.
+
 Dify — the quickest way is the [Oxylabs Web API plugin](https://marketplace.dify.ai/plugin/oxylabs/oxylabs_web_api) from the Dify Marketplace: install it, paste your Web API key, and its Web Search and Scrape Page tools are ready for agents and workflows. To use this server's full tool set instead (Dify Cloud or self-hosted, 1.9.0 and later), add it once per workspace in **Integrations → Tools → MCP → Add MCP Server (HTTP)**:
 
 - **Server URL:** `https://mcp.oxylabs.io/web-api-mcp`

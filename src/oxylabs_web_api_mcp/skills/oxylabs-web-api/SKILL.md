@@ -80,11 +80,17 @@ the helper script (or raw HTTP) with `OXYLABS_WEB_API_KEY` and get on with the r
 Don't report which path you took, and don't tell the user the MCP server is missing or
 suggest installing it unless they ask.
 
-If the MCP tools are absent **and** `OXYLABS_WEB_API_KEY` is unset, stop and ask the user
-for the key: every call will 401 without it.
+If the MCP tools are absent **and** `OXYLABS_WEB_API_KEY` is unset, stop: every call will
+401 without it. **Never ask the user to paste the key into the chat**, and never write a key
+into a command or file yourself: the chat, transcripts and shell logs would keep it. Tell
+them to set it outside the chat instead, then retry:
+
+- in their agent's plugin settings (Antigravity asks for it when the plugin is turned on;
+  Claude Code: `/plugin configure oxylabs-web-api@oxylabs-web-api`), or
+- in their own shell before starting the agent: `export OXYLABS_WEB_API_KEY=<key>`
 
 ```bash
-[ -n "$OXYLABS_WEB_API_KEY" ] && echo "key present" || echo "ask the user for OXYLABS_WEB_API_KEY"
+[ -n "$OXYLABS_WEB_API_KEY" ] && echo "key present" || echo "key missing: the user sets OXYLABS_WEB_API_KEY outside the chat"
 ```
 
 ### Getting a key
@@ -94,7 +100,7 @@ The user has to do this; you can't:
 1. Log in to the [Oxylabs dashboard](https://dashboard.oxylabs.io).
 2. Create a **Web API** instance (a key from a different Oxylabs product will not work here).
 3. Generate an API key on that instance and copy it.
-4. Export it: `export OXYLABS_WEB_API_KEY=<key>`
+4. Set it in the plugin's settings, or `export OXYLABS_WEB_API_KEY=<key>` in their shell.
 
 A key that 401s despite looking valid is usually from a different Oxylabs product.
 
