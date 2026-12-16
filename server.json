@@ -14,12 +14,12 @@
       "sizes": ["any"]
     }
   ],
-  "version": "0.3.10",
+  "version": "0.3.11",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "oxylabs-web-api-mcp",
-      "version": "0.3.10",
+      "version": "0.3.11",
       "transport": { "type": "stdio" },
       "environmentVariables": [
         {
