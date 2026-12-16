@@ -17,6 +17,7 @@ Exit codes: 0 ok, 1 request failed, 2 bad usage or missing key.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import random
@@ -32,16 +33,33 @@ MAX_ATTEMPTS = 3
 ERROR_KEEP = 600  # characters of an error body shown
 
 
-def die(msg: str, code: int = 1) -> None:
+class Stop(SystemExit):
+    """A failure no later request can get past (rejected key, spent quota): ends the run."""
+
+
+def die(msg: str, code: int = 1, stop: bool = False) -> None:
     print(msg, file=sys.stderr)
-    raise SystemExit(code)
+    raise (Stop if stop else SystemExit)(code)
 
 
 def api_key() -> str:
     key = os.environ.get("OXYLABS_WEB_API_KEY", "").strip()
     if not key:
-        die("OXYLABS_WEB_API_KEY is not set. Ask the user for a key; do not guess one.", 2)
+        die(
+            "OXYLABS_WEB_API_KEY is not set. Have the user set it in their agent's plugin "
+            "settings or export it in their own shell; never ask for the key in chat.",
+            2,
+        )
     return key
+
+
+def country(code: str | None) -> str | None:
+    """A --location value as the API wants it: two letters, uppercase."""
+    if code is None:
+        return None
+    if not (len(code) == 2 and code.isalpha() and code.isascii()):
+        die('--location must be a two-letter country code, e.g. "DE"', 2)
+    return code.upper()
 
 
 def call(path: str, payload: dict, method: str = "POST", timeout: float = TIMEOUT) -> dict:
@@ -59,7 +77,11 @@ def call(path: str, payload: dict, method: str = "POST", timeout: float = TIMEOU
         )
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                result = json.loads(resp.read())
+                raw = resp.read()
+            try:
+                result = json.loads(raw)
+            except json.JSONDecodeError:
+                die(f"{path} returned a body that is not JSON: {raw[:ERROR_KEEP]!r}")
             # A 2xx is not the whole story: "faulted" in the envelope means the work
             # failed upstream even though the status code says otherwise.
             # The search endpoints name the field `state`, others `status`.
@@ -72,7 +94,10 @@ def call(path: str, payload: dict, method: str = "POST", timeout: float = TIMEOU
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:ERROR_KEEP]
             if exc.code == 429 and "QUOTA_EXCEEDED" in detail:
-                die("429 QUOTA_EXCEEDED — the plan's quota is spent. Stop and tell the user.")
+                die(
+                    "429 QUOTA_EXCEEDED — the plan's quota is spent. Stop and tell the user.",
+                    stop=True,
+                )
             if exc.code in RETRY_STATUSES and attempt < MAX_ATTEMPTS:
                 # Full jitter, so concurrent callers do not all retry on the same second.
                 wait = round(random.uniform(0, 2**attempt), 1)
@@ -80,13 +105,19 @@ def call(path: str, payload: dict, method: str = "POST", timeout: float = TIMEOU
                 time.sleep(wait)
                 continue
             if exc.code == 401:
-                die("401 Unauthorized — the API key was rejected. Stop and tell the user.")
+                die(
+                    "401 Unauthorized — the API key was rejected. Stop and tell the user.",
+                    stop=True,
+                )
             die(f"{path} -> HTTP {exc.code}: {detail}")
-        except urllib.error.URLError as exc:
+        # OSError covers URLError, and also a timeout or reset while the body is read, after
+        # urlopen() returned; HTTPException covers a short read (IncompleteRead).
+        except (OSError, http.client.HTTPException) as exc:
             if attempt < MAX_ATTEMPTS:
                 time.sleep(random.uniform(0, 2**attempt))
                 continue
-            die(f"Could not reach {BASE_URL}{path}: {exc.reason}")
+            reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
+            die(f"Could not reach {BASE_URL}{path}: {reason!r}")
     die(f"{path} failed after {MAX_ATTEMPTS} attempts")
     raise AssertionError("unreachable")
 
@@ -101,11 +132,12 @@ def check_search_args(args: argparse.Namespace, max_results_limit: int, query_li
 
 def do_search(args: argparse.Namespace) -> dict:
     check_search_args(args, 20, 2048)
-    if args.location and not (len(args.location) == 2 and args.location.isalpha()):
-        die('--location must be a two-letter country code, e.g. "DE"', 2)
+    location = country(args.location)
+    if args.scrape_top is not None and args.scrape_top < 1:
+        die("--scrape-top must be 1 or more", 2)
     payload = {"query": args.query, "max_results": args.max_results}
-    if args.location:
-        payload["location"] = args.location
+    if location:
+        payload["location"] = location
     out = call("/v1/search", payload)
 
     if args.scrape_top:
@@ -114,7 +146,11 @@ def do_search(args: argparse.Namespace) -> dict:
         for url in urls:
             print(f"scraping {url}", file=sys.stderr)
             try:
-                pages.append({"url": url, "page": call("/v1/scrape", scrape_body(url))})
+                page = call("/v1/scrape", scrape_body(url, location=location))
+                pages.append({"url": url, "page": page})
+            except Stop:
+                # A rejected key or a spent quota fails every later URL too.
+                raise
             except SystemExit:
                 # One dead URL should not lose the results we already have.
                 pages.append({"url": url, "error": "scrape failed"})
@@ -261,7 +297,7 @@ def main() -> None:
             die("url must be an absolute http(s) URL", 2)
         result = call(
             "/v1/scrape",
-            scrape_body(args.url, args.format, args.location, args.run_js),
+            scrape_body(args.url, args.format, country(args.location), args.run_js),
             # A run_js render can take the full 150s; don't let the default timeout cut it off.
             timeout=max(TIMEOUT, 180.0) if args.run_js else TIMEOUT,
         )
