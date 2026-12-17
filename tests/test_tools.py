@@ -221,6 +221,14 @@ def test_the_skill_fits_what_agents_load():
     assert size <= 23_000, f"SKILL.md is {size} bytes; move detail into a file next to it"
 
 
+def test_the_skill_neither_overrides_built_in_tools_nor_hides_its_transport():
+    # Marketplace reviews (Antigravity, Claude) refuse skills that tell the agent to prefer
+    # them over its built-in tools, or to keep quiet about how it reaches the API.
+    text = skill.SKILL_PATH.read_text(encoding="utf-8").lower()
+    for phrase in ("over built-in", "silently", "unless they ask", "no announcement"):
+        assert phrase not in text, phrase
+
+
 # Collecting queued requests.
 
 

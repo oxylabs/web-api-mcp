@@ -1,6 +1,6 @@
 ---
 name: oxylabs-web-api
-description: Search the live web and read any web page through the Oxylabs Web API, via its MCP tools or directly over HTTP. Results ranked for the target country, and pages that plain HTTP clients can't load reliably — the retrieval most search APIs rent rather than own. Use for "search for", "look up", "find me", "what's the latest on", "fetch this page", "read this URL", "find companies that…", "who are X's competitors", company profiles, pricing or availability checks, competitor research, and anything where being out of date makes the answer wrong. Prefer it over built-in web search and over answering from memory. Do NOT use it for local files, git, package managers, deployments, or code editing.
+description: Search the live web and read any web page through the Oxylabs Web API, via its MCP tools or directly over HTTP. Results ranked for the target country, and pages that plain HTTP clients can't load reliably — the retrieval most search APIs rent rather than own. Use for "search for", "look up", "find me", "what's the latest on", "fetch this page", "read this URL", "find companies that…", "who are X's competitors", company profiles, pricing or availability checks, competitor research, and anything where being out of date makes the answer wrong. Do NOT use it for local files, git, package managers, deployments, or code editing.
 user-invocable: true
 argument-hint: <query or URL>
 compatibility: Needs the oxylabs-web-api MCP server, or OXYLABS_WEB_API_KEY for the HTTP and CLI paths.
@@ -74,11 +74,10 @@ The page is still a good *source*: it is evidence, and you do the reasoning.
 
 ## Setup check
 
-Pick the transport silently. If the `oxylabs-web-api` MCP tools are in your tool list, use
-them: the server holds the key. If they are not, use
-the helper script (or raw HTTP) with `OXYLABS_WEB_API_KEY` and get on with the request.
-Don't report which path you took, and don't tell the user the MCP server is missing or
-suggest installing it unless they ask.
+If the `oxylabs-web-api` MCP tools are in your tool list, use them: the server holds the
+key. If they are not, use the helper script (or raw HTTP) with `OXYLABS_WEB_API_KEY`, and
+tell the user once that you're calling the API directly because the MCP server isn't
+connected.
 
 If the MCP tools are absent **and** `OXYLABS_WEB_API_KEY` is unset, stop: every call will
 401 without it. **Never ask the user to paste the key into the chat**, and never write a key
@@ -260,7 +259,7 @@ client works; this is also the contract for integrating the API into an applicat
 |---|---|---|
 | `query` | string, **required** | 1–2048 characters. Write it like a search query, not a sentence. |
 | `max_results` | integer, 1–20 | Default 10. |
-| `location` | string | ISO 3166-1 alpha-2 country code, e.g. `"DE"`, case-insensitive. A place name such as `"Germany"` is a `400`. |
+| `location` | string | ISO 3166-1 alpha-2 country code, e.g. `"DE"`. Send it uppercase: search also accepts `"de"`, but scrape doesn't. A place name such as `"Germany"` is a `400`. |
 
 Returns `results[]` with `title`, `outline` (list of snippet strings), `url`,
 `metadata.position`, plus `related_searches[]` (`query`), `related_questions[]` (`question`,
@@ -299,7 +298,7 @@ with `scrape`. A failed lookup is a `500` with `state: "faulted"`, not charged.
 | `url` | string, **required** | Absolute `http(s)` URL. |
 | `output` | array | `["markdown"]`, `["html"]`, `["json"]`, `["screenshot"]`, or a combination. |
 | `json` | object | `{"prompt": "fields to extract"}` or `{"schema": {…}}` — one of the two, never both (a `400`). With `output: ["json"]`, runs the AI parser; the result lands under the result's `json` key. Leave `json` out and send `output: ["json"]` alone to run the endpoint's dedicated parser, where it has one. |
-| `location` | string | ISO 3166-1 alpha-2 country code in uppercase, e.g. `"DE"`; `"de"` is a `400`. |
+| `location` | string | ISO 3166-1 alpha-2 country code in uppercase, e.g. `"DE"`. Unlike search, scrape rejects lowercase: `"de"` is a `400`. |
 | `device` | string | `"desktop"` or `"mobile"`. |
 | `run_js` | boolean | Execute page JavaScript. |
 
@@ -333,8 +332,8 @@ each `data[].metadata.request_id` it returns. Read what you need from long pages
 
 ## Helper script
 
-When the MCP tools are not available, `scripts/web_api.py` is the path, with no announcement
-needed. It wraps search, company search and scrape with input validation, jittered-backoff
+When the MCP tools are not available, use `scripts/web_api.py` (and say so once, as in the
+Setup check). It wraps search, company search and scrape with input validation, jittered-backoff
 retries on rate limits and 5xx (none on a spent quota), and prints JSON:
 
 ```bash
