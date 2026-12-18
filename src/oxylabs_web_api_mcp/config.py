@@ -2,25 +2,36 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _package_version
 from pathlib import Path
 
+# A project file must not choose where credentials are sent or results are written.
+_ENV_FILE_SETTINGS = frozenset(
+    {
+        "OXYLABS_WEB_API_KEY",
+        "OXYLABS_MAX_INLINE_TOKENS",
+        "OXYLABS_SPILL",
+        "OXYLABS_RETRIES",
+        "OXYLABS_RATE_LIMIT",
+    }
+)
+# A file could set these once, so one found there is reported.
+_ENV_ONLY_SETTINGS = ("OXYLABS_BASE_URL", "OXYLABS_SPILL_DIR")
+_DEFAULT_BASE_URL = "https://webapi.oxylabs.io"
+
 
 def _load_env_file() -> None:
-    """Fill unset `OXYLABS_*` variables from a `.env` beside the project.
-
-    A project that keeps its key in `.env` — the shape `.env.example` tells people to
-    copy — should just work, without wrapping the launcher in a shell that sources it.
-    The real environment always wins, and only `OXYLABS_*` names are read, so an
-    unrelated `.env` cannot inject anything else into this process.
-    """
+    """Fill missing or blank settings from the selected file or the working directory's `.env`."""
+    path = Path(os.environ.get("OXYLABS_ENV_FILE", ".env"))
     try:
-        text = Path(os.environ.get("OXYLABS_ENV_FILE", ".env")).read_text()
+        text = path.read_text()
     except OSError:
         return
+    ignored = []
     for line in text.splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
@@ -29,12 +40,24 @@ def _load_env_file() -> None:
         name = name.strip()
         # An empty value counts as unset: an MCP config that interpolates ${OXYLABS_WEB_API_KEY}
         # passes an empty string when the variable is missing, and that must not shadow the file.
-        if not sep or not name.startswith("OXYLABS_") or os.environ.get(name, "").strip():
+        if not sep or os.environ.get(name, "").strip():
             continue
         value = value.strip()
         if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
             value = value[1:-1]
-        os.environ[name] = value
+        if name in _ENV_FILE_SETTINGS:
+            os.environ[name] = value
+        elif name == "OXYLABS_BASE_URL" and value.rstrip("/") == _DEFAULT_BASE_URL:
+            pass  # `.env.example` used to set the default, which changes nothing.
+        elif name in _ENV_ONLY_SETTINGS and value:
+            ignored.append(name)
+    if ignored:
+        logging.getLogger("oxylabs_web_api_mcp").warning(
+            "Ignoring %s in %s: a file cannot set where the key is sent or results are written. "
+            "Use the process environment.",
+            ", ".join(dict.fromkeys(ignored)),
+            path,
+        )
 
 
 def _parse_rate_limit(spec: str) -> tuple[int, float] | None:
@@ -51,7 +74,8 @@ def _parse_rate_limit(spec: str) -> tuple[int, float] | None:
 
 _load_env_file()
 
-BASE_URL = os.environ.get("OXYLABS_BASE_URL", "https://webapi.oxylabs.io").rstrip("/")
+# A blank value counts as unset here too: the file no longer fills it.
+BASE_URL = (os.environ.get("OXYLABS_BASE_URL", "").strip() or _DEFAULT_BASE_URL).rstrip("/")
 # A synchronous scrape can take minutes to answer; making the connection should not.
 HTTP_TIMEOUT = 200
 CONNECT_TIMEOUT = 15

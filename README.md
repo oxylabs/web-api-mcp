@@ -291,18 +291,20 @@ These variables apply to a server you run yourself. The Remote MCP server's sett
 | Variable | Default | Purpose |
 |---|---|---|
 | `OXYLABS_WEB_API_KEY` | *(required on stdio)* | Web API key, sent as `Authorization: Bearer <key>`. Over HTTP a per-request `Authorization: Bearer` header takes precedence |
-| `OXYLABS_BASE_URL` | `https://webapi.oxylabs.io` | Override the API base URL, e.g. to go through a proxy |
+| `OXYLABS_BASE_URL` | `https://webapi.oxylabs.io` | Override the API base URL for a trusted proxy. Process environment only |
 | `OXYLABS_RETRIES` | `2` | Retries on transient errors |
 | `OXYLABS_RATE_LIMIT` | *(off)* | Cap what each API key spends through this server, e.g. `100/1h`, `50/30m`. Each item of a batch counts as one scrape |
 | `OXYLABS_MAX_INLINE_TOKENS` | `10000` | Token budget for one reply; content beyond it is offloaded (stdio) or truncated (HTTP); company lists are shrunk and trimmed |
-| `OXYLABS_SPILL_DIR` | a per-user directory in the system temp dir | Where offloaded pages, company lists and screenshots are written (stdio only). Must be a directory you own |
+| `OXYLABS_SPILL_DIR` | a per-user directory in the system temp dir | Where offloaded pages, company lists and screenshots are written (stdio only). Must be a directory you own. Process environment only |
 | `OXYLABS_SPILL` | `1` | Set to `0` to keep everything inline even on stdio |
 | `MCP_TRANSPORT` | `stdio` | `stdio` or `http` |
 | `HOST` / `PORT` | `127.0.0.1` / `8080` | HTTP transport bind address |
 | `MCP_ALLOWED_HOSTS` | `localhost:*,127.0.0.1:*` | Comma-separated `Host` allowlist (HTTP only) |
 | `MCP_ALLOWED_ORIGINS` | *(empty)* | Comma-separated `Origin` allowlist (browser clients) |
 
-Copy `.env.example` to `.env` for local use. On stdio the server reads that `.env` from its working directory: any `OXYLABS_*` name not already set in the environment is filled from there, so a project that keeps its key in `.env` needs no launcher wrapper. Real environment variables always win, and only `OXYLABS_*` names are read. Point it elsewhere with `OXYLABS_ENV_FILE=/path/to/.env`.
+For local use, copy `.env.example` to `.env`. At startup, both transports read `.env` from the working directory unless you set `OXYLABS_ENV_FILE` to another path. The file can fill missing or blank values for `OXYLABS_WEB_API_KEY`, `OXYLABS_MAX_INLINE_TOKENS`, `OXYLABS_SPILL`, `OXYLABS_RETRIES` and `OXYLABS_RATE_LIMIT`.
+
+If you use a proxy or a custom spill directory, move `OXYLABS_BASE_URL` and `OXYLABS_SPILL_DIR` to the process environment. The server ignores them in either file and logs a warning that names them. Use only trusted files with launchers such as `docker --env-file`, which set the process environment directly.
 
 The key is read at request time and is never written to disk or logged.
 
