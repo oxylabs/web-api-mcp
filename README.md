@@ -173,6 +173,14 @@ IBM watsonx Orchestrate — first store the key in a connection, then import the
 
 Ask the agent in its preview chat to search for something or read a page. In debug mode, **Show Reasoning** under an answer shows which tool ran, with its input and output. Orchestrate doesn't refresh imported tools by itself, so import the server again when its tool list changes.
 
+Amazon Bedrock AgentCore Gateway — add the server as an MCP server target, and every agent that uses the gateway gets the tools as `oxylabs___search`, `oxylabs___scrape`, and so on (the target name plus three underscores). AgentCore keeps your key and sends it to the server on each call:
+
+1. **Key:** in the AgentCore console, **Tools → Outbound Auth → Add Outbound Auth → API key**. Keep **API key only** and paste your Web API key.
+2. **Gateway:** **Resources → Gateways → Create Gateway**. In **Configure Inbound Identity**, choose how your agents sign in (**Quick create configurations with Cognito** sets one up for you).
+3. **Target:** in **Add targets**, choose **MCP target** and target type **MCP server**, MCP endpoint `https://mcp.oxylabs.io/web-api-mcp`, and under **Outbound Auth configurations** choose **API key** with the key from step 1. Then expand **Additional configurations - optional** and set **Header**, parameter name `Authorization` and prefix `Bearer` — the section is marked optional, but without it the target sends no key.
+
+When the target shows **Ready** on the gateway's **Configuration** tab, the tools are synced; choose **Sync** there when the server's tools change. [oxylabs/web-api-agentcore](https://github.com/oxylabs/web-api-agentcore) has the same setup as AWS CLI scripts, the IAM policies, and a Strands Agents example that calls the tools through the gateway.
+
 Clients that only support OAuth sign-in for remote servers, such as custom connectors in the claude.ai web interface, can't send custom headers and can't connect to the Remote MCP server — use the self-hosted server with those clients instead.
 
 ## Self-hosting
@@ -422,7 +430,7 @@ Self-host when you want control of the environment, or when your client cannot a
 ### Which clients can connect to the remote server?
 
 Any MCP client that supports remote HTTP servers with custom headers — Claude Code, Codex and Cursor
-among them. Clients that only offer OAuth sign-in for remote servers cannot send the header; use the
+among them — and platforms that call MCP servers for your agents, such as Amazon Bedrock AgentCore Gateway. Clients that only offer OAuth sign-in for remote servers cannot send the header; use the
 self-hosted option there.
 
 ### What do I need to self-host it?
